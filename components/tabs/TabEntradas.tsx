@@ -719,19 +719,25 @@ export default function TabEntradas({ mes, ano }: Props) {
         </div>
 
         <div className="mb-4">
-          <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400 dark:text-zinc-500">Total guardado (com o mês vigente)</p>
-          <p className="text-3xl font-bold tracking-tight text-slate-800 dark:text-white tabular-nums mt-0.5">{fmt(balanco.total)}</p>
-          {/* Movimento do mês — volátil: muda a cada saque/transferência. */}
-          <div className="flex flex-wrap items-center gap-x-5 gap-y-1 mt-2">
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-emerald-600 dark:text-emerald-400 tabular-nums">
-              <span aria-hidden>↑</span> {fmt(balanco.entradaMes)}
-              <span className="font-normal text-slate-400 dark:text-zinc-500">entrando este mês</span>
-            </span>
-            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-red-500 dark:text-red-400 tabular-nums">
-              <span aria-hidden>↓</span> {fmt(balanco.saidaMes)}
-              <span className="font-normal text-slate-400 dark:text-zinc-500">saindo este mês</span>
-            </span>
+          {/* Dois números-chave em destaque: o que tem em caixa e o que entra no mês */}
+          <div className="grid grid-cols-2 gap-3">
+            <div className="rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-100 dark:border-zinc-800 px-3.5 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">💰 Em caixa</p>
+              <p className="text-2xl font-bold text-slate-800 dark:text-white tabular-nums leading-tight mt-1 truncate" title={fmt(balanco.total)}>{fmt(balanco.total)}</p>
+              <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">total guardado (todas as reservas)</p>
+            </div>
+            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/25 px-3.5 py-3">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">↑ Entrando no mês</p>
+              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight mt-1 truncate" title={fmt(balanco.entradaMes)}>{fmt(balanco.entradaMes)}</p>
+              <p className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">guardado neste mês</p>
+            </div>
           </div>
+          {balanco.saidaMes > 0.005 && (
+            <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 dark:text-red-400 tabular-nums mt-2">
+              <span aria-hidden>↓</span> {fmt(balanco.saidaMes)}
+              <span className="font-normal text-slate-400 dark:text-zinc-500">saindo este mês (saques/transferências)</span>
+            </p>
+          )}
         </div>
 
         <div className="border-b border-slate-100 dark:border-zinc-800 mb-4" />
