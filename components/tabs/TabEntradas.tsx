@@ -719,19 +719,31 @@ export default function TabEntradas({ mes, ano }: Props) {
         </div>
 
         <div className="mb-4">
-          {/* Dois números-chave em destaque: o que tem em caixa e o que entra no mês */}
-          <div className="grid grid-cols-2 gap-3">
-            <div className="rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-100 dark:border-zinc-800 px-3.5 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">💰 Em caixa</p>
-              <p className="text-2xl font-bold text-slate-800 dark:text-white tabular-nums leading-tight mt-1 truncate" title={fmt(balanco.total)}>{fmt(balanco.total)}</p>
-              <p className="text-[10px] text-slate-400 dark:text-zinc-500 mt-0.5">total guardado (todas as reservas)</p>
-            </div>
-            <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/25 px-3.5 py-3">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">↑ Entrando no mês</p>
-              <p className="text-2xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight mt-1 truncate" title={fmt(balanco.entradaMes)}>{fmt(balanco.entradaMes)}</p>
-              <p className="text-[10px] text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">guardado neste mês</p>
-            </div>
-          </div>
+          {/* Três números-chave: o que tem em caixa, o que entra no mês e o previsto */}
+          {(() => {
+            const emCaixa = balanco.total - balanco.contribMes; // acumulado até o mês passado
+            const entrando = balanco.entradaMes;                // guardado neste mês
+            const previsto = emCaixa + entrando;                // em caixa + entrando
+            return (
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-100 dark:border-zinc-800 px-3 py-2.5 min-w-0">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-slate-400 dark:text-zinc-500">💰 Em caixa</p>
+                  <p className="text-base sm:text-xl font-bold text-slate-800 dark:text-white tabular-nums leading-tight mt-1 truncate" title={fmt(emCaixa)}>{fmt(emCaixa)}</p>
+                  <p className="text-[9px] text-slate-400 dark:text-zinc-500 mt-0.5">até o mês passado</p>
+                </div>
+                <div className="rounded-xl bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-100 dark:border-emerald-500/25 px-3 py-2.5 min-w-0">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-emerald-600 dark:text-emerald-400">↑ Entrando</p>
+                  <p className="text-base sm:text-xl font-bold text-emerald-600 dark:text-emerald-400 tabular-nums leading-tight mt-1 truncate" title={fmt(entrando)}>{fmt(entrando)}</p>
+                  <p className="text-[9px] text-emerald-600/70 dark:text-emerald-400/70 mt-0.5">guardado neste mês</p>
+                </div>
+                <div className="rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 px-3 py-2.5 min-w-0">
+                  <p className="text-[9px] font-semibold uppercase tracking-wide text-cyan-600 dark:text-cyan-400">= Caixa previsto</p>
+                  <p className="text-base sm:text-xl font-bold text-cyan-700 dark:text-cyan-300 tabular-nums leading-tight mt-1 truncate" title={fmt(previsto)}>{fmt(previsto)}</p>
+                  <p className="text-[9px] text-cyan-600/70 dark:text-cyan-400/70 mt-0.5">em caixa + entrando</p>
+                </div>
+              </div>
+            );
+          })()}
           {balanco.saidaMes > 0.005 && (
             <p className="inline-flex items-center gap-1.5 text-xs font-semibold text-red-500 dark:text-red-400 tabular-nums mt-2">
               <span aria-hidden>↓</span> {fmt(balanco.saidaMes)}
