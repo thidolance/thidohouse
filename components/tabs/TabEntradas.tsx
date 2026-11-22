@@ -721,9 +721,9 @@ export default function TabEntradas({ mes, ano }: Props) {
         <div className="mb-4">
           {/* Três números-chave: o que tem em caixa, o que entra no mês e o previsto */}
           {(() => {
-            const emCaixa = balanco.total - balanco.contribMes; // acumulado até o mês passado
-            const entrando = balanco.entradaMes;                // guardado neste mês
-            const previsto = emCaixa + entrando;                // em caixa + entrando
+            const emCaixa = balanco.total - balanco.contribMes;      // acumulado até o mês passado
+            const entrando = balanco.entradaMes;                     // guardado neste mês
+            const previsto = emCaixa + entrando - balanco.saidaMes;  // em caixa + entrando − saídas
             return (
               <div className="grid grid-cols-3 gap-2">
                 <div className="rounded-xl bg-slate-50 dark:bg-zinc-900/60 border border-slate-100 dark:border-zinc-800 px-3 py-2.5 min-w-0">
@@ -739,7 +739,7 @@ export default function TabEntradas({ mes, ano }: Props) {
                 <div className="rounded-xl bg-cyan-50 dark:bg-cyan-500/10 border border-cyan-200 dark:border-cyan-500/30 px-3 py-2.5 min-w-0">
                   <p className="text-[9px] font-semibold uppercase tracking-wide text-cyan-600 dark:text-cyan-400">= Caixa previsto</p>
                   <p className="text-base sm:text-xl font-bold text-cyan-700 dark:text-cyan-300 tabular-nums leading-tight mt-1 truncate" title={fmt(previsto)}>{fmt(previsto)}</p>
-                  <p className="text-[9px] text-cyan-600/70 dark:text-cyan-400/70 mt-0.5">em caixa + entrando</p>
+                  <p className="text-[9px] text-cyan-600/70 dark:text-cyan-400/70 mt-0.5">em caixa + entrando − saídas</p>
                 </div>
               </div>
             );
