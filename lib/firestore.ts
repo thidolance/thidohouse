@@ -19,7 +19,7 @@ import { db } from './firebase';
 // todo load de aba e refoco. Guardamos o resultado por um TTL curto para não
 // re-ler a mesma coisa repetidamente. Qualquer escrita limpa o cache (ver os
 // wrappers abaixo), então o load() logo após um add/edit já enxerga o dado novo.
-const CACHE_TTL_MS = 60_000;
+const CACHE_TTL_MS = 300_000; // 5 min — dentro da sessão evita re-ler o mesmo
 const cache = new Map<string, { at: number; data: unknown }>();
 
 async function cachedCollection<T>(name: string): Promise<T[]> {
@@ -31,23 +31,40 @@ async function cachedCollection<T>(name: string): Promise<T[]> {
   return data;
 }
 
-// Wrappers das escritas: limpam o cache (qualquer coleção) antes de gravar, para
-// que a próxima leitura reflita a mudança. Como todo add/set/update/delete passa
-// por aqui, os call sites não precisam saber do cache.
+// Descobre o nome da coleção a partir do ref passado à escrita (CollectionReference
+// no addDoc; DocumentReference no set/update/delete) para invalidar SÓ ela.
+function nomeColecao(ref: unknown): string | null {
+  const r = ref as { type?: string; id?: string; parent?: { id?: string } } | undefined;
+  if (!r || typeof r !== 'object') return null;
+  if (r.type === 'collection') return r.id ?? null;
+  if (r.type === 'document') return r.parent?.id ?? null;
+  return null;
+}
+// Invalida só a coleção afetada (mantém as outras quentes); se não der pra
+// identificar, limpa tudo por segurança.
+function invalidar(ref: unknown) {
+  const nome = nomeColecao(ref);
+  if (nome) cache.delete(nome);
+  else cache.clear();
+}
+
+// Wrappers das escritas: invalidam a coleção afetada antes de gravar, para que a
+// próxima leitura reflita a mudança. Como todo add/set/update/delete passa por
+// aqui, os call sites não precisam saber do cache.
 const addDoc: typeof _addDoc = ((...args: Parameters<typeof _addDoc>) => {
-  cache.clear();
+  invalidar(args[0]);
   return _addDoc(...args);
 }) as typeof _addDoc;
 const setDoc: typeof _setDoc = ((...args: unknown[]) => {
-  cache.clear();
+  invalidar(args[0]);
   return (_setDoc as (...a: unknown[]) => unknown)(...args);
 }) as typeof _setDoc;
 const updateDoc: typeof _updateDoc = ((...args: unknown[]) => {
-  cache.clear();
+  invalidar(args[0]);
   return (_updateDoc as (...a: unknown[]) => unknown)(...args);
 }) as typeof _updateDoc;
 const deleteDoc: typeof _deleteDoc = ((...args: Parameters<typeof _deleteDoc>) => {
-  cache.clear();
+  invalidar(args[0]);
   return _deleteDoc(...args);
 }) as typeof _deleteDoc;
 import type {
