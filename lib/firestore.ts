@@ -287,38 +287,49 @@ export async function updateContaAndFuture(id: string, conta: Conta, data: Omit<
 export async function getContasFuturasDoGrupo(original: Conta): Promise<Conta[]> {
   if (!original.grupoId) return [];
   const snap = await getDocs(query(collection(db, 'contas'), where('grupoId', '==', original.grupoId)));
-  const currentAbs = original.ano * 12 + original.mes;
+  // "Futura" é definida pelo NÚMERO da parcela, não pelo mês: séries corrompidas
+  // podem ter meses desalinhados, mas a posição da parcela é confiável. Assim a
+  // contagem reflete os órfãos e dispara o reparcelamento que conserta a série.
+  const parcelaCorrente = original.parcelaAtual ?? 1;
   return snap.docs
     .map((d) => ({ id: d.id, ...d.data() } as Conta))
-    .filter((d) => d.id !== original.id && (d.ano * 12 + d.mes) > currentAbs);
+    .filter((d) => d.id !== original.id && (d.parcelaAtual ?? 0) > parcelaCorrente);
 }
 
 // Reparcelamento: quando o número de parcelas muda na edição, reconstrói a série.
 // Mantém as passadas (com os novos dados), apaga as futuras antigas e recria conforme o novo total.
 export async function updateContaReparcelada(id: string, c: Omit<Conta, 'id'>, original: Conta): Promise<void> {
   const grupoId = original.grupoId ?? makeGrupoId();
-  const currentAbs = c.ano * 12 + c.mes;
+  const parcelaCorrente = c.parcelaAtual ?? 1;
   const doGrupo = original.grupoId
     ? (await getContasPorGrupo(original.grupoId)).filter((d) => d.id !== original.id)
     : [];
   const { mes: _mes, ano: _ano, parcelaAtual: _parcelaAtual, status: _status, ...serie } = c;
 
-  // parcela editada
+  // parcela editada (âncora): define mês/parcela de referência da série
   await setDoc(doc(db, 'contas', id), { ...c, grupoId });
 
-  // passadas: atualiza dados da série (mantém mês/parcela/status); futuras: apaga (serão recriadas)
+  // Classificação pela POSIÇÃO da parcela (não pelo mês) — mês pode estar
+  // desalinhado em séries já corrompidas. Mantém no máximo uma doc por parcela
+  // passada (< corrente); tudo o que for >= corrente ou duplicado é apagado e
+  // recriado do zero a partir da âncora. Assim a série se auto-corrige.
+  const passadasVistas = new Set<number>();
   await Promise.all(doGrupo.map((d) => {
-    const abs = d.ano * 12 + d.mes;
-    if (abs > currentAbs) return deleteDoc(doc(db, 'contas', d.id!));
-    return setDoc(doc(db, 'contas', d.id!), { ...serie, mes: d.mes, ano: d.ano, parcelaAtual: d.parcelaAtual, status: d.status, grupoId }, { merge: true });
+    const p = d.parcelaAtual ?? 0;
+    const duplicada = passadasVistas.has(p);
+    if (p >= parcelaCorrente || duplicada) return deleteDoc(doc(db, 'contas', d.id!));
+    passadasVistas.add(p);
+    // Recalcula o mês da parcela passada a partir da âncora, corrigindo drift.
+    const pos = addMonths(c.mes, c.ano, p - parcelaCorrente);
+    return setDoc(doc(db, 'contas', d.id!), { ...serie, mes: pos.mes, ano: pos.ano, parcelaAtual: p, status: d.status, grupoId }, { merge: true });
   }));
 
   // recria as parcelas seguintes conforme o novo total
-  const restantes = (c.totalParcelas ?? 1) - (c.parcelaAtual ?? 1);
+  const restantes = (c.totalParcelas ?? 1) - parcelaCorrente;
   await Promise.all(Array.from({ length: Math.max(0, restantes) }, (_, i) => {
     const pos = addMonths(c.mes, c.ano, i + 1);
     return addDoc(collection(db, 'contas'), {
-      ...serie, grupoId, parcelaAtual: (c.parcelaAtual ?? 1) + i + 1, mes: pos.mes, ano: pos.ano, status: 'pendente',
+      ...serie, grupoId, parcelaAtual: parcelaCorrente + i + 1, mes: pos.mes, ano: pos.ano, status: 'pendente',
     });
   }));
 }
